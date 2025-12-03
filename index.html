@@ -1,0 +1,940 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>COSECHADORES— JMVA</title>
+<style>
+  :root{
+    --bg:#0b1221; --panel:#0f1724; --accent:#10b981; --muted:#9aa6b2; --glass: rgba(255,255,255,0.02);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,Segoe UI,Arial;background:linear-gradient(180deg,#071024 0%, #081428 100%);color:#e6eef6;min-height:100vh;display:flex}
+  /* SIDEBAR */
+  .sidebar{width:260px;background:linear-gradient(180deg,#071826 0%, #092737 100%);padding:18px;min-height:100vh;position:fixed}
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .logo{width:44px;height:44px;border-radius:8px;background:linear-gradient(135deg,#0ea95a,#06b6d4);display:flex;align-items:center;justify-content:center;font-weight:700;color:#04281a}
+  .brand h1{font-size:16px;margin:0}
+  .nav{margin-top:8px;display:flex;flex-direction:column;gap:6px}
+  .nav button{background:transparent;border:1px solid rgba(255,255,255,0.03);padding:10px 12px;color:var(--muted);text-align:left;border-radius:8px;cursor:pointer}
+  .nav button.active{background:linear-gradient(90deg, rgba(16,185,129,0.14), rgba(6,182,212,0.04));color:var(--accent);border-color:rgba(16,185,129,0.25)}
+  .small{font-size:12px;color:var(--muted)}
+  .sidebar .footer{position:absolute;bottom:16px;left:18px;right:18px;font-size:12px;color:var(--muted)}
+  /* MAIN */
+  .main{margin-left:260px;flex:1;padding:20px}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px}
+  .search{display:flex;gap:8px;align-items:center}
+  input,select,textarea,button{font-family:inherit}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.03);padding:12px;border-radius:10px}
+  h2{margin:0 0 8px 0}
+  .grid{display:grid;gap:12px}
+  .grid.cols-3{grid-template-columns:repeat(3,1fr)}
+  .grid.cols-2{grid-template-columns:repeat(2,1fr)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:left}
+  .muted{color:var(--muted)}
+  .btn{background:var(--accent);color:#04281a;padding:8px 10px;border-radius:8px;border:none;cursor:pointer}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+  .actions button{margin-right:6px}
+  .hidden{display:none}
+  .alert{padding:8px;border-radius:8px;margin-bottom:10px}
+  .alert.warn{background:linear-gradient(90deg,#f59e0b22,#f9731670);color:#ffe7c0;border:1px solid rgba(249,115,22,0.18)}
+  .alert.info{background:linear-gradient(90deg,#06b6d422,#06b6d488);color:#dffdfa;border:1px solid rgba(6,182,212,0.12)}
+  .flex{display:flex;gap:12px;align-items:center}
+  .right{margin-left:auto}
+  .badge{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:13px}
+  .input{background:transparent;border:1px solid rgba(255,255,255,0.04);padding:8px;border-radius:8px;color:inherit}
+  .small-muted{font-size:12px;color:var(--muted)}
+  .top-stats{display:flex;gap:12px}
+  .stat{padding:12px;border-radius:10px;background:linear-gradient(180deg,#071a12, #082118);min-width:140px}
+  footer.small-muted{margin-top:12px;color:var(--muted)}
+  /* responsive */
+  @media(max-width:900px){.sidebar{display:none}.main{margin-left:0;padding:12px}}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">C</div>
+    <div>
+      <h1>COSECHADORES</h1>
+      <div class="small muted">Suite operativa local</div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nav-btn" data-nav="dashboard">Dashboard</button>
+    <button class="nav-btn" data-nav="trabajadores">Trabajadores</button>
+    <button class="nav-btn" data-nav="inventario">Inventario</button>
+    <button class="nav-btn" data-nav="parcelas">Parcelas & Cultivos</button>
+    <button class="nav-btn" data-nav="actividades">Control / Actividades</button>
+    <button class="nav-btn" data-nav="maquinaria">Maquinaria</button>
+    <button class="nav-btn" data-nav="finanzas">Finanzas</button>
+    <button class="nav-btn" data-nav="reportes">Reportes & Export</button>
+    <button class="nav-btn" data-nav="ajustes">Ajustes / Backup</button>
+  </nav>
+
+  <div class="footer small-muted">
+    LocalStorage · Demo · <span id="appVersion">v1.0</span>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <header>
+    <div>
+      <div class="small-muted" id="todayLabel"></div>
+      <h2>Panel de Control</h2>
+    </div>
+    <div class="flex">
+      <input id="searchGlobal" placeholder="Buscar (trabajador, ítem, parcela...)" class="input" />
+      <button class="btn" id="btnExportQuick">Exportar snapshot</button>
+    </div>
+  </header>
+
+  <!-- Alerts -->
+  <div id="alerts"></div>
+
+  <!-- PAGES -->
+  <div id="pages">
+
+    <!-- DASHBOARD -->
+    <section class="card page" id="dashboard">
+      <div class="top-stats">
+        <div class="stat">
+          <div class="small-muted">Trabajadores</div>
+          <div id="stat_workers" style="font-weight:700;font-size:20px">0</div>
+        </div>
+        <div class="stat">
+          <div class="small-muted">Ítems en inventario</div>
+          <div id="stat_items" style="font-weight:700;font-size:20px">0</div>
+        </div>
+        <div class="stat">
+          <div class="small-muted">Parcelas</div>
+          <div id="stat_parcelas" style="font-weight:700;font-size:20px">0</div>
+        </div>
+        <div class="stat">
+          <div class="small-muted">Actividades (pendientes)</div>
+          <div id="stat_pending" style="font-weight:700;font-size:20px">0</div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="grid cols-3">
+        <div class="card">
+          <h3>Resumen rápido</h3>
+          <div id="summaryText" class="small-muted"></div>
+        </div>
+
+        <div class="card">
+          <h3>Alertas</h3>
+          <div id="alertsList" class="small-muted"></div>
+        </div>
+
+        <div class="card">
+          <h3>Acciones rápidas</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn" id="quick_add_worker">Agregar trabajador</button>
+            <button class="btn" id="quick_add_item">Agregar inventario</button>
+            <button class="btn" id="quick_backup">Descargar backup</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRABAJADORES -->
+    <section class="page hidden" id="trabajadores">
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Registrar / Editar trabajador</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+            <input id="t_id" type="hidden" />
+            <input id="t_name" class="input" placeholder="Nombre completo" />
+            <input id="t_role" class="input" placeholder="Rol (Jornalero / Capataz / Técnico / Admin)" />
+            <input id="t_salary" class="input" type="number" placeholder="Salario por día (opcional)" />
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="t_save">Guardar</button>
+              <button class="btn ghost" id="t_clear">Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Control de asistencia (marca simple)</h3>
+          <div style="display:flex;gap:8px;margin-top:8px">
+            <select id="att_worker" class="input"></select>
+            <button class="btn" id="att_mark">Marcar entrada</button>
+            <button class="btn ghost" id="att_export">Exportar asist.</button>
+          </div>
+          <div style="margin-top:12px">
+            <h4>Últimas marcas</h4>
+            <table id="tbl_att" class="small-muted"></table>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h3>Lista de trabajadores</h3>
+        <table id="tbl_workers"></table>
+      </div>
+    </section>
+
+    <!-- INVENTARIO -->
+    <section class="page hidden" id="inventario">
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Agregar / Editar ítem</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <input id="i_id" type="hidden" />
+            <input id="i_name" class="input" placeholder="Nombre del ítem" />
+            <select id="i_category" class="input">
+              <option value="insumo">Insumo</option>
+              <option value="maquinaria">Maquinaria</option>
+              <option value="refaccion">Refacción</option>
+              <option value="quimico">Químico</option>
+            </select>
+            <input id="i_qty" type="number" class="input" placeholder="Cantidad" />
+            <input id="i_unit" class="input" placeholder="Unidad (kg, l, ud)" />
+            <input id="i_min" type="number" class="input" placeholder="Stock mínimo para alerta" />
+            <input id="i_cost" type="number" class="input" placeholder="Costo unitario (opcional)" />
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="i_save">Guardar</button>
+              <button class="btn ghost" id="i_clear">Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Movimientos (entradas / salidas)</h3>
+          <div style="display:flex;gap:8px;align-items:center">
+            <select id="mov_item" class="input"></select>
+            <input id="mov_qty" type="number" class="input" placeholder="Cantidad" />
+            <select id="mov_type" class="input"><option value="in">Entrada</option><option value="out">Salida</option></select>
+            <button class="btn" id="mov_apply">Aplicar</button>
+          </div>
+          <div style="margin-top:12px">
+            <h4>Registro de movimientos</h4>
+            <table id="tbl_movs" class="small-muted"></table>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h3>Inventario</h3>
+        <table id="tbl_inventory"></table>
+      </div>
+    </section>
+
+    <!-- PARCELAS & CULTIVOS -->
+    <section class="page hidden" id="parcelas">
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Registrar Parcela</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <input id="p_id" type="hidden" />
+            <input id="p_name" class="input" placeholder="Nombre parcela" />
+            <input id="p_ha" type="number" class="input" placeholder="Hectáreas (ha)" />
+            <select id="p_soil" class="input">
+              <option value="">Tipo de suelo</option><option>Arcilloso</option><option>Arenoso</option><option>Franco</option>
+            </select>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="p_save">Guardar</button>
+              <button class="btn ghost" id="p_clear">Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Registrar Cultivo (asociado a parcela)</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <select id="c_parcela" class="input"></select>
+            <input id="c_crop" class="input" placeholder="Cultivo (ej. Maíz)" />
+            <input id="c_sow" type="date" class="input" />
+            <input id="c_expected" type="number" step="0.01" class="input" placeholder="Rendimiento esperado t/ha" />
+            <input id="c_cost" type="number" class="input" placeholder="Costo estimado total (MXN)" />
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="c_save">Guardar</button>
+              <button class="btn ghost" id="c_clear">Limpiar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h3>Parcelas y Cultivos</h3>
+        <table id="tbl_parcelas"></table>
+      </div>
+    </section>
+
+    <!-- ACTIVIDADES -->
+    <section class="page hidden" id="actividades">
+      <div class="card">
+        <h3>Crear actividad de campo</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select id="a_parcela" class="input"></select>
+          <input id="a_task" class="input" placeholder="Descripción de la actividad" style="flex:2" />
+          <select id="a_responsible" class="input"></select>
+          <input id="a_date" type="date" class="input" />
+          <select id="a_status" class="input"><option>Pendiente</option><option>En Progreso</option><option>Terminado</option></select>
+          <button class="btn" id="a_save">Guardar actividad</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h3>Lista de Actividades</h3>
+        <table id="tbl_activities"></table>
+      </div>
+    </section>
+
+    <!-- MAQUINARIA -->
+    <section class="page hidden" id="maquinaria">
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Registrar máquina</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <input id="m_id" type="hidden" />
+            <input id="m_name" class="input" placeholder="Nombre equipo" />
+            <input id="m_hours" type="number" class="input" placeholder="Horas totales (opcional)" />
+            <input id="m_last" type="date" class="input" placeholder="Último servicio" />
+            <input id="m_interval" type="number" class="input" placeholder="Intervalo mantenimiento (horas)" />
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="m_save">Guardar</button>
+              <button class="btn ghost" id="m_clear">Limpiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Programar / Marcar servicio</h3>
+          <div style="display:flex;gap:8px">
+            <select id="ms_machine" class="input"></select>
+            <input id="ms_date" type="date" class="input" />
+            <input id="ms_notes" class="input" placeholder="Notas" />
+            <button class="btn" id="ms_mark">Marcar servicio</button>
+          </div>
+          <div style="margin-top:12px">
+            <h4>Próximos mantenimientos</h4>
+            <table id="tbl_maint"></table>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h3>Máquinas</h3>
+        <table id="tbl_machines"></table>
+      </div>
+    </section>
+
+    <!-- FINANZAS -->
+    <section class="page hidden" id="finanzas">
+      <div class="card">
+        <h3>Registrar gasto / ingreso</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <select id="f_type" class="input"><option value="cost">Gasto</option><option value="income">Ingreso</option></select>
+          <input id="f_desc" class="input" placeholder="Descripción" style="flex:2" />
+          <input id="f_amt" type="number" class="input" placeholder="Monto (MXN)" />
+          <select id="f_parcela" class="input"></select>
+          <button class="btn" id="f_save">Guardar</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h3>Registro financiero</h3>
+        <table id="tbl_finanzas"></table>
+      </div>
+    </section>
+
+    <!-- REPORTES -->
+    <section class="page hidden" id="reportes">
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Exportar CSV / JSON</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <select id="r_select" class="input">
+              <option value="trabajadores">Trabajadores</option>
+              <option value="inventario">Inventario</option>
+              <option value="parcelas">Parcelas</option>
+              <option value="actividades">Actividades</option>
+              <option value="maquinaria">Maquinaria</option>
+              <option value="finanzas">Finanzas</option>
+              <option value="backup">Backup completo (JSON)</option>
+            </select>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="r_export_csv">Exportar CSV</button>
+              <button class="btn ghost" id="r_export_json">Exportar JSON</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Reportes útiles</h3>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn" id="report_stock_low">Ítems con stock bajo</button>
+            <button class="btn" id="report_costs">Costos por parcela</button>
+            <button class="btn" id="report_efficiency">Eficiencia trabajadores (hrs)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AJUSTES / BACKUP -->
+    <section class="page hidden" id="ajustes">
+      <div class="card">
+        <h3>Backup y restauración</h3>
+        <div style="display:flex;gap:8px;align-items:center">
+          <button class="btn" id="btnBackup">Descargar backup (JSON)</button>
+          <input id="fileRestore" type="file" accept="application/json" class="input" />
+          <button class="btn ghost" id="btnRestore">Restaurar backup</button>
+        </div>
+        <div style="margin-top:12px">
+          <h4>Reset rápido (BORRA TODO)</h4>
+          <button class="btn ghost" id="btnReset">Resetear datos</button>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h3>Configuraciones</h3>
+        <div class="small-muted">Aquí puedes poner endpoints para Supabase/FTP, etc. (demo local por ahora)</div>
+        <textarea id="cfg_text" class="input" style="height:120px"></textarea>
+        <div style="margin-top:8px"><button class="btn" id="btnSaveCfg">Guardar</button></div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="small-muted">Hecho para trabajo de campo • LocalStorage demo • Dices qué módulos quieres priorizar y los hago más avanzados</footer>
+</main>
+
+<script>
+/* =========================
+   BASE (DB local)
+   ========================= */
+const DB = {
+  key: 'cosechadores_pro_v1',
+  data: {
+    workers: [], inventory: [], parcels: [], crops: [], activities: [], machines: [], maintenances: [], finances: [], attendance: [], movements: []
+  },
+  load(){
+    const raw = localStorage.getItem(this.key);
+    if(raw){ try{ this.data = JSON.parse(raw); }catch(e){ console.error('Error parse DB',e); } }
+    return this.data;
+  },
+  save(){ localStorage.setItem(this.key, JSON.stringify(this.data)); },
+  reset(){ localStorage.removeItem(this.key); this.data = {workers:[], inventory:[], parcels:[], crops:[], activities:[], machines:[], maintenances:[], finances:[], attendance:[], movements:[]}; this.save(); }
+};
+DB.load();
+
+/* ========== UTIL ========== */
+const qs = s=>document.querySelector(s);
+const qsa = s=>Array.from(document.querySelectorAll(s));
+const todayLabel = ()=> new Date().toLocaleString();
+qs('#todayLabel').textContent = `Hoy: ${todayLabel()}`;
+function uid(prefix='id'){ return prefix + '_' + Math.random().toString(36).slice(2,9); }
+function toast(msg, type='info'){
+  const el = document.createElement('div'); el.className = `alert ${type==='warn'?'warn':'info'}`; el.innerText = msg;
+  qs('#alerts').appendChild(el); setTimeout(()=> el.remove(), 4000);
+}
+
+/* ========== SEED (si vacío) ========== */
+(function seed(){
+  if(DB.data.workers.length) return;
+  DB.data.workers = [
+    {id:uid('w'), name:'Juan Perez', role:'Jornalero', salaryPerDay:200},
+    {id:uid('w'), name:'María López', role:'Capataz', salaryPerDay:400}
+  ];
+  DB.data.inventory = [
+    {id:uid('i'), name:'Semillas Maíz', category:'insumo', qty:120, unit:'kg', min:20, cost:25},
+    {id:uid('i'), name:'Fertilizante NPK', category:'quimico', qty:60, unit:'kg', min:10, cost:120}
+  ];
+  DB.data.parcels = [{id:uid('p'), name:'Parcela A', ha:5, soil:'Franco'}];
+  DB.data.crops = [{id:uid('c'), parcelId:DB.data.parcels[0].id, crop:'Maíz', sowDate:'2025-09-01', expected:3.2, cost:5000}];
+  DB.data.activities = [{id:uid('a'), parcelId:DB.data.parcels[0].id, task:'Riego', responsible:DB.data.workers[0].id, date:new Date().toISOString().slice(0,10), status:'Pendiente'}];
+  DB.data.machines = [{id:uid('m'), name:'Tractor 01', hours:120, lastService:'2025-10-12', serviceIntervalHours:200}];
+  DB.save();
+})();
+
+/* ========== NAVIGATION ========== */
+qsa('.nav-btn').forEach(b=> b.addEventListener('click', ()=>{
+  qsa('.nav-btn').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  const id = b.dataset.nav;
+  qsa('.page').forEach(p=> p.classList.add('hidden'));
+  const pg = qs('#' + id);
+  if(pg) pg.classList.remove('hidden');
+  // refresh current page render
+  renderAll();
+}));
+qsa('.nav-btn')[0].classList.add('active');
+qsa('.page').forEach(p=> p.classList.add('hidden'));
+qs('#dashboard').classList.remove('hidden');
+
+/* ========== RENDER / HELPERS ========== */
+function renderAll(){
+  DB.load();
+  renderStats();
+  renderAlerts();
+  renderWorkers();
+  renderAttendanceSelect();
+  renderInventory();
+  renderMovSelect();
+  renderParcels();
+  renderParcelSelects();
+  renderActivities();
+  renderMachines();
+  renderMaintTable();
+  renderFinanzas();
+  renderSummary();
+}
+
+function renderStats(){
+  qs('#stat_workers').innerText = DB.data.workers.length;
+  qs('#stat_items').innerText = DB.data.inventory.reduce((s,it)=>s+ (Number(it.qty)||0),0);
+  qs('#stat_parcelas').innerText = DB.data.parcels.length;
+  qs('#stat_pending').innerText = DB.data.activities.filter(a=>a.status==='Pendiente').length;
+}
+
+/* ALERTS: stock low, maintenance due, activities overdue */
+function renderAlerts(){
+  const alerts = [];
+  // stock low
+  DB.data.inventory.forEach(it=>{
+    if(it.min && Number(it.qty) <= Number(it.min)) alerts.push({type:'stock', text:`Stock bajo: ${it.name} (${it.qty} ${it.unit})`});
+  });
+  // maint due (naive check: if hours empty we skip)
+  DB.data.machines.forEach(m=>{
+    if(m.serviceIntervalHours && m.hours){
+      // next service in interval (simple)
+      if(m.hours >= (m.nextServiceAt || (m.serviceIntervalHours))) alerts.push({type:'maint', text:`Mantenimiento recomendado: ${m.name}`});
+    }
+  });
+  // activities overdue
+  DB.data.activities.forEach(a=>{
+    if(a.status !== 'Terminado' && new Date(a.date) < new Date()){
+      alerts.push({type:'activity', text:`Actividad vencida: ${a.task} (${a.date})`});
+    }
+  });
+  // render
+  const node = qs('#alertsList');
+  node.innerHTML = alerts.length ? alerts.map(x=>`• ${x.text}`).join('<br>') : '<span class="muted">Sin alertas importantes</span>';
+  // also show top alerts area
+  const alertsDiv = qs('#alerts'); alertsDiv.innerHTML = '';
+  alerts.slice(0,2).forEach(a=> toast(a.text, a.type==='stock'?'warn':'info'));
+}
+
+/* ===== WORKERS ===== */
+function renderWorkers(){
+  let html = '<tr><th>Nombre</th><th>Rol</th><th>Salario/día</th><th>Acciones</th></tr>';
+  DB.data.workers.forEach(w=>{
+    html += `<tr>
+      <td>${w.name}</td>
+      <td>${w.role||''}</td>
+      <td>${w.salaryPerDay?Number(w.salaryPerDay).toFixed(2):''}</td>
+      <td class="actions">
+        <button onclick="editWorker('${w.id}')" class="btn ghost">Editar</button>
+        <button onclick="delWorker('${w.id}')" class="btn ghost">Eliminar</button>
+      </td>
+    </tr>`;
+  });
+  qs('#tbl_workers').innerHTML = html;
+  // fill selects
+  renderAttendanceSelect();
+  renderResponsibleSelect();
+}
+
+qs('#t_save').addEventListener('click', ()=>{
+  const id = qs('#t_id').value || uid('w');
+  const name = qs('#t_name').value.trim();
+  const role = qs('#t_role').value.trim();
+  const salaryPerDay = qs('#t_salary').value ? Number(qs('#t_salary').value) : null;
+  if(!name) return toast('Nombre requerido', 'warn');
+  const idx = DB.data.workers.findIndex(w=>w.id === id);
+  const obj = {id, name, role, salaryPerDay};
+  if(idx>=0) DB.data.workers[idx]=obj; else DB.data.workers.push(obj);
+  DB.save();
+  renderWorkers(); clearWorkerForm(); toast('Trabajador guardado');
+});
+
+qs('#t_clear').addEventListener('click', clearWorkerForm);
+function clearWorkerForm(){ qs('#t_id').value=''; qs('#t_name').value=''; qs('#t_role').value=''; qs('#t_salary').value=''; }
+
+function editWorker(id){
+  const w = DB.data.workers.find(x=>x.id===id);
+  if(!w) return;
+  qs('#t_id').value = w.id; qs('#t_name').value = w.name; qs('#t_role').value = w.role||''; qs('#t_salary').value = w.salaryPerDay||'';
+  // navigate to form
+  qsa('.nav-btn').forEach(b=>{ if(b.dataset.nav==='trabajadores') b.click(); });
+}
+
+function delWorker(id){
+  if(!confirm('Eliminar trabajador?')) return;
+  DB.data.workers = DB.data.workers.filter(w=>w.id !== id);
+  DB.save(); renderAll(); toast('Trabajador eliminado');
+}
+
+/* ========== ATTENDANCE ======== */
+function renderAttendanceSelect(){
+  const sel = qs('#att_worker');
+  sel.innerHTML = '<option value="">seleccionar trabajador</option>';
+  DB.data.workers.forEach(w=> sel.innerHTML += `<option value="${w.id}">${w.name}</option>`);
+  // recent table
+  const rows = DB.data.attendance.slice(-10).reverse().map(a=>`<tr><td>${a.name}</td><td>${a.type}</td><td>${a.time}</td></tr>`).join('');
+  qs('#tbl_att').innerHTML = '<tr><th>Nombre</th><th>Tipo</th><th>Hora</th></tr>' + (rows || '<tr><td colspan=3 class="muted">Sin marcas</td></tr>');
+}
+
+qs('#att_mark').addEventListener('click', ()=>{
+  const id = qs('#att_worker').value;
+  if(!id) return toast('Selecciona trabajador', 'warn');
+  const w = DB.data.workers.find(x=>x.id===id);
+  const type = 'entrada'; const time = new Date().toLocaleString();
+  DB.data.attendance.push({id, name:w.name, type, time});
+  DB.save(); renderAttendanceSelect(); toast('Marca registrada');
+});
+
+qs('#att_export').addEventListener('click', ()=>{
+  exportCSV(DB.data.attendance, 'attendance');
+});
+
+/* ========== INVENTORY ========= */
+function renderInventory(){
+  let html = '<tr><th>Nombre</th><th>Cat</th><th>Cantidad</th><th>Unidad</th><th>Min</th><th>Costo</th><th>Acciones</th></tr>';
+  DB.data.inventory.forEach(it=>{
+    html += `<tr>
+      <td>${it.name}</td><td>${it.category}</td><td>${it.qty}</td><td>${it.unit||''}</td><td>${it.min||''}</td><td>${it.cost?Number(it.cost).toFixed(2):''}</td>
+      <td class="actions">
+        <button onclick="editItem('${it.id}')" class="btn ghost">Editar</button>
+        <button onclick="delItem('${it.id}')" class="btn ghost">Eliminar</button>
+      </td>
+    </tr>`;
+  });
+  qs('#tbl_inventory').innerHTML = html;
+  renderMovSelect();
+  renderStockLowReport();
+}
+
+qs('#i_save').addEventListener('click', ()=>{
+  const id = qs('#i_id').value || uid('i');
+  const name = qs('#i_name').value.trim();
+  if(!name) return toast('Nombre ítem requerido','warn');
+  const category = qs('#i_category').value;
+  const qty = Number(qs('#i_qty').value) || 0;
+  const unit = qs('#i_unit').value || '';
+  const min = qs('#i_min').value ? Number(qs('#i_min').value) : null;
+  const cost = qs('#i_cost').value ? Number(qs('#i_cost').value) : null;
+  const idx = DB.data.inventory.findIndex(x=>x.id===id);
+  const obj = {id,name,category,qty,unit,min,cost};
+  if(idx>=0) DB.data.inventory[idx] = obj; else DB.data.inventory.push(obj);
+  DB.save(); renderInventory(); clearItemForm(); toast('Ítem guardado');
+});
+qs('#i_clear').addEventListener('click', clearItemForm);
+function clearItemForm(){ qs('#i_id').value=''; qs('#i_name').value=''; qs('#i_category').value='insumo'; qs('#i_qty').value=''; qs('#i_unit').value=''; qs('#i_min').value=''; qs('#i_cost').value=''; }
+
+function editItem(id){
+  const it = DB.data.inventory.find(x=>x.id===id);
+  if(!it) return;
+  qs('#i_id').value = it.id; qs('#i_name').value = it.name; qs('#i_category').value = it.category; qs('#i_qty').value = it.qty; qs('#i_unit').value = it.unit; qs('#i_min').value = it.min||''; qs('#i_cost').value = it.cost||'';
+}
+
+function delItem(id){
+  if(!confirm('Eliminar ítem?')) return;
+  DB.data.inventory = DB.data.inventory.filter(x=>x.id!==id);
+  DB.save(); renderInventory(); toast('Ítem eliminado');
+}
+
+/* MOVEMENTS */
+function renderMovSelect(){
+  const sel = qs('#mov_item'); sel.innerHTML = '<option value="">Seleccionar ítem</option>';
+  DB.data.inventory.forEach(it=> sel.innerHTML += `<option value="${it.id}">${it.name} (${it.qty} ${it.unit||''})</option>`);
+  // movements table
+  const rows = DB.data.movements.slice().reverse().map(m=>`<tr><td>${m.name}</td><td>${m.type}</td><td>${m.qty}</td><td>${m.time}</td></tr>`).join('');
+  qs('#tbl_movs').innerHTML = '<tr><th>Ítem</th><th>Tipo</th><th>Cantidad</th><th>Hora</th></tr>' + (rows || '<tr><td colspan=4 class="muted">Sin movimientos</td></tr>');
+}
+
+qs('#mov_apply').addEventListener('click', ()=>{
+  const id = qs('#mov_item').value; const qty = Number(qs('#mov_qty').value); const type = qs('#mov_type').value;
+  if(!id || !qty) return toast('Selecciona ítem y cantidad', 'warn');
+  const it = DB.data.inventory.find(x=>x.id===id);
+  if(!it) return;
+  if(type==='out' && it.qty < qty) return toast('Stock insuficiente','warn');
+  it.qty = type==='in' ? (Number(it.qty||0)+qty) : (Number(it.qty||0)-qty);
+  DB.data.movements.push({id, name:it.name, type, qty, time: new Date().toLocaleString()});
+  DB.save(); renderInventory(); renderMovSelect(); qs('#mov_qty').value=''; toast('Movimiento aplicado');
+});
+
+/* ========== PARCELAS & CULTIVOS ========= */
+function renderParcels(){
+  let html = '<tr><th>Parcela</th><th>Ha</th><th>Suelo</th><th>Cultivo</th><th>Acciones</th></tr>';
+  DB.data.parcels.forEach(p=>{
+    const crops = DB.data.crops.filter(c=>c.parcelId===p.id);
+    const cropStr = crops.map(c=>`${c.crop} (${c.sowDate})`).join('; ');
+    html += `<tr>
+      <td>${p.name}</td><td>${p.ha}</td><td>${p.soil||''}</td><td>${cropStr}</td>
+      <td class="actions">
+        <button onclick="editParcela('${p.id}')" class="btn ghost">Editar</button>
+        <button onclick="delParcela('${p.id}')" class="btn ghost">Eliminar</button>
+      </td>
+    </tr>`;
+  });
+  qs('#tbl_parcelas').innerHTML = html;
+  renderParcelSelects();
+}
+
+qs('#p_save').addEventListener('click', ()=>{
+  const id = qs('#p_id').value || uid('p');
+  const name = qs('#p_name').value.trim(); const ha = Number(qs('#p_ha').value) || 0; const soil = qs('#p_soil').value;
+  if(!name || !ha) return toast('Nombre y hectáreas requeridos','warn');
+  const idx = DB.data.parcels.findIndex(x=>x.id===id);
+  const obj = {id,name,ha,soil};
+  if(idx>=0) DB.data.parcels[idx]=obj; else DB.data.parcels.push(obj);
+  DB.save(); renderParcels(); clearParcelaForm(); toast('Parcela guardada');
+});
+qs('#p_clear').addEventListener('click', clearParcelaForm);
+function clearParcelaForm(){ qs('#p_id').value=''; qs('#p_name').value=''; qs('#p_ha').value=''; qs('#p_soil').value=''; }
+
+function editParcela(id){ const p = DB.data.parcels.find(x=>x.id===id); if(!p) return; qs('#p_id').value=p.id; qs('#p_name').value=p.name; qs('#p_ha').value=p.ha; qs('#p_soil').value=p.soil; }
+
+function delParcela(id){ if(!confirm('Eliminar parcela?')) return; DB.data.parcels = DB.data.parcels.filter(p=>p.id!==id); DB.data.crops = DB.data.crops.filter(c=>c.parcelId!==id); DB.save(); renderAll(); toast('Parcela eliminada'); }
+
+/* CROPS */
+function renderParcelSelects(){
+  const sel = qs('#c_parcela'); sel.innerHTML = '<option value="">Seleccionar parcela</option>';
+  const sel2 = qs('#a_parcela'); sel2.innerHTML = '<option value="">Seleccionar parcela</option>';
+  const sel3 = qs('#f_parcela'); sel3.innerHTML = '<option value="">(opcional)</option>';
+  DB.data.parcels.forEach(p=>{ sel.innerHTML += `<option value="${p.id}">${p.name}</option>`; sel2.innerHTML += `<option value="${p.id}">${p.name}</option>`; sel3.innerHTML += `<option value="${p.id}">${p.name}</option>`;});
+  // crop-listeners
+}
+qs('#c_save').addEventListener('click', ()=>{
+  const id = uid('c'); const parcelId = qs('#c_parcela').value; const crop = qs('#c_crop').value.trim();
+  const sowDate = qs('#c_sow').value; const expected = Number(qs('#c_expected').value) || 0; const cost = Number(qs('#c_cost').value) || 0;
+  if(!parcelId || !crop || !sowDate) return toast('Selecciona parcela, cultivo y fecha','warn');
+  DB.data.crops.push({id, parcelId, crop, sowDate, expected, cost});
+  DB.save(); renderParcels(); clearCropForm(); toast('Cultivo registrado');
+});
+qs('#c_clear').addEventListener('click', clearCropForm);
+function clearCropForm(){ qs('#c_parcela').value=''; qs('#c_crop').value=''; qs('#c_sow').value=''; qs('#c_expected').value=''; qs('#c_cost').value=''; }
+
+/* ========== ACTIVITIES ========== */
+function renderResponsibleSelect(){
+  const sel = qs('#a_responsible'); sel.innerHTML = '<option value="">(sin responsable)</option>';
+  DB.data.workers.forEach(w=> sel.innerHTML += `<option value="${w.id}">${w.name}</option>`);
+}
+function renderActivities(){
+  renderResponsibleSelect(); renderParcelSelects();
+  let html = '<tr><th>Parcela</th><th>Tarea</th><th>Responsable</th><th>Fecha</th><th>Estado</th><th>Acciones</th></tr>';
+  DB.data.activities.forEach(a=>{
+    const p = DB.data.parcels.find(x=>x.id===a.parcelId);
+    const w = DB.data.workers.find(x=>x.id===a.responsible);
+    html += `<tr>
+      <td>${p? p.name:''}</td><td>${a.task}</td><td>${w? w.name:''}</td><td>${a.date}</td><td>${a.status}</td>
+      <td class="actions">
+        <button onclick="editActivity('${a.id}')" class="btn ghost">Editar</button>
+        <button onclick="delActivity('${a.id}')" class="btn ghost">Eliminar</button>
+      </td>
+    </tr>`;
+  });
+  qs('#tbl_activities').innerHTML = html;
+}
+
+qs('#a_save').addEventListener('click', ()=>{
+  const id = uid('a'); const parcelId = qs('#a_parcela').value; const task = qs('#a_task').value.trim();
+  const responsible = qs('#a_responsible').value; const date = qs('#a_date').value || new Date().toISOString().slice(0,10);
+  const status = qs('#a_status').value;
+  if(!task || !parcelId) return toast('Descripción y parcela requeridas','warn');
+  DB.data.activities.push({id, parcelId, task, responsible, date, status});
+  DB.save(); renderActivities(); toast('Actividad creada');
+});
+
+function editActivity(id){
+  const a = DB.data.activities.find(x=>x.id===id); if(!a) return;
+  qs('#a_parcela').value = a.parcelId||''; qs('#a_task').value = a.task; qs('#a_responsible').value = a.responsible||''; qs('#a_date').value = a.date; qs('#a_status').value = a.status;
+  // remove original item and let user save new (simpler)
+  DB.data.activities = DB.data.activities.filter(x=>x.id!==id); DB.save();
+  renderActivities();
+}
+
+function delActivity(id){ if(!confirm('Eliminar actividad?')) return; DB.data.activities = DB.data.activities.filter(x=>x.id!==id); DB.save(); renderActivities(); toast('Actividad eliminada'); }
+
+/* ========== MACHINERY & MAINTENANCE ========= */
+function renderMachines(){
+  let html = '<tr><th>Equipo</th><th>Horas</th><th>Últ. servicio</th><th>Intervalo (h)</th><th>Acciones</th></tr>';
+  DB.data.machines.forEach(m=>{
+    html += `<tr>
+      <td>${m.name}</td><td>${m.hours||0}</td><td>${m.lastService||''}</td><td>${m.serviceIntervalHours||''}</td>
+      <td class="actions"><button onclick="editMachine('${m.id}')" class="btn ghost">Editar</button><button onclick="delMachine('${m.id}')" class="btn ghost">Eliminar</button></td>
+    </tr>`;
+  });
+  qs('#tbl_machines').innerHTML = html;
+  // fill service machine select
+  const sel = qs('#ms_machine'); sel.innerHTML = '<option value="">Seleccionar máquina</option>';
+  DB.data.machines.forEach(m=> sel.innerHTML += `<option value="${m.id}">${m.name}</option>`);
+}
+qs('#m_save').addEventListener('click', ()=>{
+  const id = qs('#m_id').value || uid('m'); const name = qs('#m_name').value.trim(); const hours = Number(qs('#m_hours').value) || 0;
+  const lastService = qs('#m_last').value || ''; const interval = Number(qs('#m_interval').value) || null;
+  if(!name) return toast('Nombre máquina requerido','warn');
+  const idx = DB.data.machines.findIndex(x=>x.id===id);
+  const obj = {id,name,hours,lastService,serviceIntervalHours:interval};
+  if(idx>=0) DB.data.machines[idx]=obj; else DB.data.machines.push(obj);
+  DB.save(); renderMachines(); clearMachineForm(); toast('Máquina guardada');
+});
+qs('#m_clear').addEventListener('click', clearMachineForm);
+function clearMachineForm(){ qs('#m_id').value=''; qs('#m_name').value=''; qs('#m_hours').value=''; qs('#m_last').value=''; qs('#m_interval').value=''; }
+
+function editMachine(id){ const m = DB.data.machines.find(x=>x.id===id); if(!m) return; qs('#m_id').value=m.id; qs('#m_name').value=m.name; qs('#m_hours').value=m.hours||''; qs('#m_last').value=m.lastService||''; qs('#m_interval').value=m.serviceIntervalHours||''; }
+
+function delMachine(id){ if(!confirm('Eliminar máquina?')) return; DB.data.machines = DB.data.machines.filter(x=>x.id!==id); DB.save(); renderMachines(); toast('Máquina eliminada'); }
+
+/* Maintenance scheduling / marking */
+qs('#ms_mark').addEventListener('click', ()=>{
+  const mid = qs('#ms_machine').value; const date = qs('#ms_date').value; const notes = qs('#ms_notes').value;
+  if(!mid || !date) return toast('Selecciona máquina y fecha','warn');
+  DB.data.maintenances.push({id:uid('mt'), machineId:mid, date, notes});
+  DB.save(); renderMaintTable(); toast('Mantenimiento programado');
+});
+function renderMaintTable(){
+  let html = '<tr><th>Máquina</th><th>Fecha</th><th>Notas</th></tr>';
+  DB.data.maintenances.forEach(m=>{
+    const mac = DB.data.machines.find(x=>x.id===m.machineId);
+    html += `<tr><td>${mac?mac.name:''}</td><td>${m.date}</td><td>${m.notes||''}</td></tr>`;
+  });
+  qs('#tbl_maint').innerHTML = html;
+}
+
+/* ========== FINANZAS ========= */
+function renderFinanzas(){
+  let html = '<tr><th>Tipo</th><th>Desc</th><th>Monto</th><th>Parcela</th><th>Fecha</th></tr>';
+  DB.data.finances.forEach(f=>{
+    const p = DB.data.parcels.find(x=>x.id===f.parcelaId);
+    html += `<tr><td>${f.type}</td><td>${f.desc}</td><td>${Number(f.amount).toFixed(2)}</td><td>${p? p.name:''}</td><td>${f.date||''}</td></tr>`;
+  });
+  qs('#tbl_finanzas').innerHTML = html;
+}
+qs('#f_save').addEventListener('click', ()=>{
+  const type = qs('#f_type').value; const desc = qs('#f_desc').value.trim(); const amount = Number(qs('#f_amt').value || 0);
+  const parcelaId = qs('#f_parcela').value || null; if(!desc || !amount) return toast('Descripción y monto requeridos','warn');
+  DB.data.finances.push({id:uid('f'), type, desc, amount, parcelaId, date: new Date().toISOString().slice(0,10)});
+  DB.save(); renderFinanzas(); toast('Registro financiero guardado');
+});
+
+/* ========== REPORTS & EXPORTS ========= */
+function objectToCSV(arr){
+  if(!arr || !arr.length) return '';
+  const keys = Object.keys(arr[0]);
+  const rows = [keys.join(',')].concat(arr.map(r=> keys.map(k=> JSON.stringify(r[k]||'') ).join(',')));
+  return rows.join('\n');
+}
+function download(filename, content, mime='text/plain'){
+  const blob = new Blob([content], {type:mime});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url);
+}
+qs('#r_export_csv').addEventListener('click', ()=>{
+  const sel = qs('#r_select').value;
+  if(sel==='backup'){ download('backup.json', JSON.stringify(DB.data, null, 2), 'application/json'); return; }
+  const arr = DB.data[sel] || [];
+  if(!arr.length) return toast('No hay datos para exportar','warn');
+  download(sel + '.csv', objectToCSV(arr), 'text/csv');
+});
+qs('#r_export_json').addEventListener('click', ()=>{
+  const sel = qs('#r_select').value;
+  if(sel==='backup'){ download('backup.json', JSON.stringify(DB.data, null, 2), 'application/json'); return; }
+  const arr = DB.data[sel] || [];
+  download(sel + '.json', JSON.stringify(arr, null, 2), 'application/json');
+});
+
+qs('#btnExportQuick').addEventListener('click', ()=>{ download('snapshot.json', JSON.stringify(DB.data, null, 2),'application/json'); toast('Snapshot descargado'); });
+
+/* quick report buttons */
+qs('#report_stock_low').addEventListener('click', ()=>{
+  const low = DB.data.inventory.filter(i=> i.min && Number(i.qty) <= Number(i.min));
+  if(!low.length) return toast('No hay ítems con stock bajo');
+  const txt = low.map(l=>`${l.name}: ${l.qty} ${l.unit||''}`).join('\n');
+  download('stock_bajo.txt', txt, 'text/plain'); toast('Reporte descargado');
+});
+qs('#report_costs').addEventListener('click', ()=>{
+  // simple: sum finances per parcela
+  const map = {};
+  DB.data.finances.forEach(f=>{
+    const pid = f.parcelaId || 'general';
+    map[pid] = (map[pid]||0) + Number(f.amount);
+  });
+  let out = 'Costos por parcela:\n';
+  for(const pid in map){
+    const p = DB.data.parcels.find(x=>x.id===pid);
+    out += `${p? p.name : 'General'}: ${map[pid].toFixed(2)}\n`;
+  }
+  download('costos_parcela.txt', out, 'text/plain'); toast('Reporte de costos descargado');
+});
+qs('#report_efficiency').addEventListener('click', ()=>{
+  // naive: count attendance per worker
+  const map = {};
+  DB.data.attendance.forEach(a=> map[a.id] = (map[a.id]||0)+1);
+  let out = 'Marcas (indicativo de actividad):\n';
+  DB.data.workers.forEach(w=> out += `${w.name}: ${map[w.id]||0}\n`);
+  download('eficiencia_trabajadores.txt', out, 'text/plain'); toast('Reporte generado');
+});
+
+/* ========== BACKUP & RESTORE ========= */
+qs('#btnBackup').addEventListener('click', ()=> download('backup_cosechadores.json', JSON.stringify(DB.data, null, 2), 'application/json'));
+qs('#btnRestore').addEventListener('click', ()=>{
+  const file = qs('#fileRestore').files[0]; if(!file) return toast('Selecciona un archivo JSON','warn');
+  const reader = new FileReader(); reader.onload = e=>{
+    try{ const data = JSON.parse(e.target.result); DB.data = data; DB.save(); renderAll(); toast('Backup restaurado'); }catch(err){ toast('JSON inválido','warn'); }
+  }; reader.readAsText(file);
+});
+qs('#btnReset').addEventListener('click', ()=>{ if(!confirm('Resetear datos? Esta acción borra todo.')) return; DB.reset(); renderAll(); toast('Datos reseteados'); });
+qs('#btnSaveCfg').addEventListener('click', ()=>{ localStorage.setItem('cosechadores_cfg', qs('#cfg_text').value); toast('Configuración guardada localmente') });
+
+/* QUICK ADD buttons */
+qs('#quick_add_worker').addEventListener('click', ()=> qsa('.nav-btn').find(b=>b.dataset.nav==='trabajadores').click());
+qs('#quick_add_item').addEventListener('click', ()=> qsa('.nav-btn').find(b=>b.dataset.nav==='inventario').click());
+qs('#quick_backup').addEventListener('click', ()=> qs('#btnBackup').click());
+
+/* SEARCH */
+qs('#searchGlobal').addEventListener('keyup', (e)=>{
+  const q = e.target.value.trim().toLowerCase();
+  if(!q){ renderAll(); return; }
+  // simple search across workers, inventory, parcels
+  const w = DB.data.workers.filter(x=> x.name.toLowerCase().includes(q));
+  const i = DB.data.inventory.filter(x=> x.name.toLowerCase().includes(q));
+  const p = DB.data.parcels.filter(x=> x.name.toLowerCase().includes(q));
+  // show results in a modal-like toast
+  let out = '';
+  if(w.length){ out += 'Trabajadores:\n' + w.map(x=>x.name).join('\n') + '\n\n'; }
+  if(i.length){ out += 'Inventario:\n' + i.map(x=>x.name).join('\n') + '\n\n'; }
+  if(p.length){ out += 'Parcelas:\n' + p.map(x=>x.name).join('\n') + '\n\n'; }
+  if(!out) out = 'Sin resultados';
+  toast(out, 'info');
+});
+
+/* EXPORT CSV/GENERIC */
+function exportCSV(arr, name){
+  if(!arr || !arr.length){ toast('No hay datos para exportar','warn'); return; }
+  download(name + '.csv', objectToCSV(arr), 'text/csv');
+}
+
+/* SUMMARY text */
+function renderSummary(){
+  const lines = [];
+  lines.push(`Trabajadores: ${DB.data.workers.length}`);
+  lines.push(`Ítems: ${DB.data.inventory.length} (total unidades: ${DB.data.inventory.reduce((s,i)=>s+(Number(i.qty)||0),0)})`);
+  lines.push(`Parcelas: ${DB.data.parcels.length}`);
+  lines.push(`Actividades pendientes: ${DB.data.activities.filter(a=>a.status!=='Terminado').length}`);
+  qs('#summaryText').innerHTML = lines.join('<br>');
+}
+
+/* STOCK LOW report quick */
+function renderStockLowReport(){
+  const low = DB.data.inventory.filter(i=> i.min && Number(i.qty) <= Number(i.min));
+  // could show badge somewhere
+}
+
+/* ========== INITIAL RENDER ========== */
+renderAll();
+
+/* OPTIONAL: expose DB on window for debugging */
+window.__DB = DB;
+
+/* End */
+</script>
+</body>
+</html>
